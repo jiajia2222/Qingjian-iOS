@@ -1,0 +1,66 @@
+name: Merge tested upstream sync
+
+on:
+  workflow_run:
+    workflows: [Build iOS, ci, audit]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge-tested-sync:
+    if: >-
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      startsWith(github.event.workflow_run.head_branch, 'upstream-sync-') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge only after all sync checks pass
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SYNC_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SYNC_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+
+          pr_number=$(gh pr list --repo "$GH_REPO" --head "$SYNC_BRANCH" --base main --state open \
+            --json number,headRefOid \
+            --jq ".[] | select(.headRefOid == \"$SYNC_SHA\") | .number" | head -n 1)
+          if [[ -z "$pr_number" ]]; then
+            echo "No open upstream sync PR matches $SYNC_BRANCH at $SYNC_SHA; nothing to merge."
+            exit 0
+          fi
+
+          for workflow in build-ios.yml ci.yml audit.yml; do
+            runs=$(gh run list --repo "$GH_REPO" --workflow "$workflow" --branch "$SYNC_BRANCH" \
+              --event workflow_dispatch --limit 20 \
+              --json databaseId,headSha,status,conclusion)
+            run=$(jq -c --arg sha "$SYNC_SHA" \
+              'map(select(.headSha == $sha)) | sort_by(.databaseId) | last // empty' <<< "$runs")
+            if [[ -z "$run" ]]; then
+              echo "Waiting for $workflow to be dispatched for $SYNC_SHA."
+              exit 0
+            fi
+
+            status=$(jq -r '.status' <<< "$run")
+            conclusion=$(jq -r '.conclusion // ""' <<< "$run")
+            if [[ "$status" != completed ]]; then
+              echo "$workflow is still $status; leave the PR open."
+              exit 0
+            fi
+            if [[ "$conclusion" != success ]]; then
+              echo "$workflow concluded $conclusion; leave the PR open."
+              exit 0
+            fi
+            echo "$workflow passed for $SYNC_SHA."
+          done
+
+          gh pr merge "$pr_number" --repo "$GH_REPO" --merge --delete-branch

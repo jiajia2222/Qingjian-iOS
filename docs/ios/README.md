@@ -20,7 +20,7 @@
 
 ## 尚未完成或尚未验证
 
-- **没有真实 Apple 构建或模拟器运行证据。** 当前开发机是 Windows；GitHub Actions 需首次运行成功后才能验证 XcodeGen、Swift 6、XCFramework、App Group 和 IPA 结构。
+- **完整 Apple app build 与模拟器运行尚未通过。** 当前开发机是 Windows；GitHub Actions 已验证 Rust Apple 静态库、XCFramework、XcodeGen 与 iOS 26 SDK，但模拟器选择步骤失败，Swift 6 编译、App Group 和 IPA 结构仍待下一次 run 验证。
 - **没有 iPhone/iPad 真机测试。** 键盘性能、系统回收恢复、屏幕旋转、App Group 权限、AI 网络与外接键盘行为仍待真机确认。
 - 键盘 UI 目前是可输入的基础键盘壳，尚未完整移植 Android 的长按弹层、滑行、Shift 三态、九宫格/五笔专用布局、候选释义与完整工具栏。
 - 小鹤双拼可由 Rust Core 处理；设置界面当前只给出 Core 返回的方案选择，其他官方方案尚未逐一验证。
@@ -38,7 +38,8 @@
 - `cargo test -p qingjian-ios -p qingjian-clipboard-relay --offline --locked`：31 个 iOS 核心测试与 2 个 relay 测试通过，0 failed。
 - `cargo check -p qingjian-clipboard-relay --offline`：通过。
 - `cargo test -p qingjian-clipboard-relay --offline --locked`：2 passed，0 failed。
-- Xcode、iOS Simulator、真机：尚未运行。
-- GitHub Actions、IPA 检查、GitHub Release：尚未运行。
+- [GitHub Actions run 49288492192](https://github.com/jiajia2222/Qingjian-iOS/actions/runs/49288492192)：Xcode 26.6 与 iOS 26 SDK 检查、Rust 测试、官方数据校验、iOS 真机和模拟器 ARM64 Release 库编译、XCFramework 生成、XcodeGen 工程生成均通过。
+- 该 Actions run 在模拟器选择步骤失败：runner 已找到 iOS 26 iPhone simulator，但步骤把说明文字误写入 `$GITHUB_ENV`。未进入 Swift 编译、模拟器测试或 IPA 打包；正在修复并重跑。
+- iPhone/iPad 真机：未测试。IPA 与 GitHub Release：尚未生成。
 
 每次 Actions 成功后请更新本页，把本地历史检查和本次真实 Apple 构建结果分开记录。

@@ -12,7 +12,7 @@
 
 ## Current state
 
-The repository contains a SwiftUI host app, a UIKit system keyboard extension, a C ABI adapter for the upstream Rust engine, verified upstream dictionaries, OpenAI-compatible settings, and foreground-only clipboard sync controls. Some port-specific work is still incomplete. In particular, there has been no real-device test, no successful GitHub Actions run, and no release yet. See the [port status and compatibility matrix](docs/ios/README.md) for verified and pending work.
+The repository contains a SwiftUI host app, a UIKit system keyboard extension, a C ABI adapter for the upstream Rust engine, verified upstream dictionaries, OpenAI-compatible settings, and foreground-only clipboard sync controls. Some port-specific work is still incomplete. In particular, there has been no real-device test or successful complete iOS build, and no release yet. See the [port status and compatibility matrix](docs/ios/README.md) for verified and pending work.
 
 The upstream stable release checked during this work is [v0.4.1](https://github.com/qingjian-team/qingjian/releases/tag/v0.4.1). The working source snapshot is upstream `main` at [`0599cd3`](https://github.com/qingjian-team/qingjian/commit/0599cd3b3a6470d7f9c5bfe5108bf0a80a148803), which is ahead of that stable tag and already identifies itself as 0.4.2-dev. That distinction is intentional and documented; it must not be presented as a stable upstream release.
 

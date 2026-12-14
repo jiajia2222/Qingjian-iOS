@@ -112,6 +112,7 @@ jobs:
         run: |
           python3 - <<'PY' >> "$GITHUB_ENV"
           import json
+          import os
           import re
           import subprocess
 
@@ -130,7 +131,8 @@ jobs:
               raise SystemExit("No available iOS 26+ iPhone simulator is installed")
           _, udid, name = max(choices)
           print(f"IOS_SIMULATOR_UDID={udid}")
-          print(f"Using simulator: {name} ({udid})")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(f"Using simulator: {name} ({udid})\n")
           PY
 
       - name: Run iOS simulator tests

@@ -61,5 +61,7 @@ jobs:
             --base main \
             --head "$BRANCH" \
             --title "chore: sync Qingjian upstream $SHORT" \
-            --body $'This PR merges the latest upstream/qingjian-team/qingjian main into the iOS port while preserving port-specific files.\n\nThe iOS build workflow is dispatched for this branch after PR creation. Review its Rust, simulator, and IPA checks before merging. This workflow does not merge upstream changes automatically.'
+            --body $'This PR merges the latest upstream/qingjian-team/qingjian main into the iOS port while preserving port-specific files.\n\nThe sync workflow dispatches the full repository CI, dependency audit, and iOS build for this exact commit. The PR is merged automatically only after all three workflows succeed. A failed or cancelled check leaves the PR open for manual resolution; an upstream merge conflict aborts before PR creation and is logged.'
+          gh workflow run ci.yml --ref "$BRANCH"
+          gh workflow run audit.yml --ref "$BRANCH"
           gh workflow run build-ios.yml --ref "$BRANCH"
