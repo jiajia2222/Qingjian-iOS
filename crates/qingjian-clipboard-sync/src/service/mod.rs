@@ -76,6 +76,11 @@ impl SyncService {
             .or_else(|_| TcpListener::bind(("0.0.0.0", 0)))?;
         let port = listener.local_addr()?.port();
         listener.set_nonblocking(true)?;
+        // Also bind IPv6 on the same port when available (BSD/macOS/iOS default IPV6_V6ONLY=1).
+        let v6_listener = TcpListener::bind(("::", port)).ok().and_then(|l| {
+            l.set_nonblocking(true).ok()?;
+            Some(l)
+        });
 
         let discovery = if options.own_discovery {
             Some(Discovery::start(
@@ -104,6 +109,9 @@ impl SyncService {
             spawn_accept(listener, shared.clone(), stop.clone()),
             spawn_worker(inbox, shared.clone(), commands.clone(), stop.clone()),
         ];
+        if let Some(v6) = v6_listener {
+            threads.push(spawn_accept(v6, shared.clone(), stop.clone()));
+        }
         if let Some(discovery) = discovery {
             threads.push(spawn_discovery(
                 discovery,
@@ -210,6 +218,44 @@ impl SyncService {
     pub fn device_id(&self) -> String {
         self.shared.identity.device_id()
     }
+
+    /// 处理一条已建立的字节流（用于自建中继隧道转发过来的入站连接）。
+    pub fn handle_relayed_incoming(&self, stream: TcpStream, address: SocketAddr) -> JoinHandle<()> {
+        let shared = self.shared.clone();
+        thread::spawn(move || round::handle_incoming(stream, address, &shared))
+    }
+
+    /// 经中继连接已配对的设备执行一次主动同步。
+    pub fn sync_peer_over_stream(&self, device_id: &str, stream: TcpStream, address: SocketAddr) {
+        let peer = lock(&self.shared.book)
+            .peers()
+            .iter()
+            .find(|p| p.device_id == device_id)
+            .cloned();
+        if let Some(peer) = peer {
+            let shared = self.shared.clone();
+            thread::spawn(move || round::sync_peer_with_stream(&shared, &peer, stream, address));
+        }
+    }
+
+    /// 经中继加入配对（发起方）。
+    pub fn join_pairing_over_stream(&self, stream: TcpStream, address: SocketAddr, code: String) {
+        let shared = self.shared.clone();
+        let commands = self.commands.clone();
+        thread::spawn(move || {
+            let event = match join_stream(&shared, stream, address, &code) {
+                Ok(name) => {
+                    let _ = commands.send(Command::SyncAll);
+                    SyncEvent::Paired { name }
+                }
+                Err(error) => {
+                    tracing::info!(%error, "relayed pairing failed");
+                    SyncEvent::PairFailed
+                }
+            };
+            shared.emit(event);
+        });
+    }
 }
 
 impl Drop for SyncService {
@@ -223,6 +269,15 @@ impl Drop for SyncService {
 
 fn join(shared: &Shared, address: SocketAddr, code: &str) -> Result<String, SyncError> {
     let stream = TcpStream::connect_timeout(&address, CONNECT_TIMEOUT)?;
+    join_stream(shared, stream, address, code)
+}
+
+fn join_stream(
+    shared: &Shared,
+    stream: TcpStream,
+    address: SocketAddr,
+    code: &str,
+) -> Result<String, SyncError> {
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
     stream.set_write_timeout(Some(IO_TIMEOUT))?;
     let mut channel = pair_join(stream, &shared.identity, code)?;

@@ -1,0 +1,42 @@
+[package]
+name = "qingjian-ios"
+description = "iOS 26 / iPadOS 26 输入法与主应用的 Rust 核心桥接层：Engine 装配、Session、Store、本地神经网络、云端 AI、剪贴板同步，编成静态库供 XCFramework 链接"
+version = "0.4.2-dev"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "qingjian_ios"
+crate-type = ["staticlib", "lib"]
+
+[features]
+default = []
+# Enable Apple Accelerate BLAS (AMX) for local neural models on iOS/macOS
+accelerate = ["qingjian-neural/accelerate"]
+
+[dependencies]
+bamboo-slip-i18n.workspace = true
+jiff.workspace = true
+qingjian-clipboard-sync.workspace = true
+qingjian-core.workspace = true
+qingjian-dictionary.workspace = true
+qingjian-download = { path = "../../../crates/qingjian-download", default-features = false, features = ["rustls"] }
+qingjian-format.workspace = true
+qingjian-learning.workspace = true
+qingjian-lm.workspace = true
+qingjian-neural = { path = "../../../crates/qingjian-neural", features = ["zhiyi"] }
+qingjian-predict = { path = "../../../crates/qingjian-predict", default-features = false, features = ["rustls"] }
+qingjian-render.workspace = true
+qingjian-translate.workspace = true
+qingjian-voice.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

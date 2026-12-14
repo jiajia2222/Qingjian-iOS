@@ -4119,6 +4119,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "qingjian-clipboard-relay"
+version = "0.1.0"
+dependencies = [
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "qingjian-clipboard-sync"
 version = "0.1.1"
 dependencies = [
@@ -4239,6 +4248,32 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "qingjian-ios"
+version = "0.4.2-dev"
+dependencies = [
+ "bamboo-slip-i18n",
+ "jiff",
+ "qingjian-clipboard-sync",
+ "qingjian-core",
+ "qingjian-dictionary",
+ "qingjian-download",
+ "qingjian-format",
+ "qingjian-learning",
+ "qingjian-lm",
+ "qingjian-neural",
+ "qingjian-predict",
+ "qingjian-render",
+ "qingjian-translate",
+ "qingjian-voice",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-appender",
  "tracing-subscriber",
 ]
 
@@ -6075,6 +6110,7 @@ dependencies = [
  "bytes",
  "libc",
  "mio",
+ "parking_lot",
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",

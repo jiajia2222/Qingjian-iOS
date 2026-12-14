@@ -1,0 +1,229 @@
+name: Build iOS
+
+on:
+  push:
+    branches: [main]
+    tags: ["ios-v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and package unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Set up Python for verified product data
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust and Apple targets
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          rustc --version
+          cargo --version
+
+      - name: Cache Rust builds and verified data
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            ~/.cargo/git/checkouts
+            target
+            target/release-data
+          key: macos-rust-ios-${{ hashFiles('Cargo.lock', 'apps/ios/core/Cargo.toml', 'Cargo.toml', 'tools/release/*.lock') }}
+          restore-keys: macos-rust-ios-
+
+      - name: Verify Xcode and iOS SDK
+        run: |
+          xcodebuild -version
+          swift --version
+          python3 - <<'PY'
+          import subprocess
+          version = subprocess.check_output(
+              ["xcrun", "--sdk", "iphoneos", "--show-sdk-version"], text=True
+          ).strip()
+          print(f"iOS SDK: {version}")
+          if int(version.split(".", 1)[0]) < 26:
+              raise SystemExit("The selected Xcode does not include the iOS 26 SDK")
+          PY
+
+      - name: Set app version
+        run: |
+          VERSION="0.1.0"
+          if [[ "$GITHUB_REF_NAME" == ios-v* ]]; then VERSION="${GITHUB_REF_NAME#ios-v}"; fi
+          echo "MARKETING_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path apps/ios/core/Cargo.toml --check
+
+      - name: Run Rust unit tests
+        run: cargo test -p qingjian-ios -p qingjian-clipboard-relay --locked
+
+      - name: Fetch and verify upstream dictionaries and local model
+        run: |
+          tools/release/data-fetch.sh --platform android
+          python3 tools/release/stage-ios-data.py
+
+      - name: Build Rust core for device and simulator
+        run: |
+          cargo build -p qingjian-ios --release --locked --target aarch64-apple-ios
+          cargo build -p qingjian-ios --release --locked --target aarch64-apple-ios-sim
+
+      - name: Create Rust XCFramework
+        run: |
+          mkdir -p apps/ios/build
+          xcodebuild -create-xcframework \
+            -library target/aarch64-apple-ios/release/libqingjian_ios.a \
+            -headers apps/ios/core/include \
+            -library target/aarch64-apple-ios-sim/release/libqingjian_ios.a \
+            -headers apps/ios/core/include \
+            -output apps/ios/build/QingjianCoreFFI.xcframework
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd apps/ios
+          xcodegen generate --spec project.yml
+
+      - name: Select an available iOS 26+ simulator
+        run: |
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import json
+          import re
+          import subprocess
+
+          devices = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "--json"], text=True
+          ))["devices"]
+          choices = []
+          for runtime, entries in devices.items():
+              match = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not match or int(match.group(1)) < 26:
+                  continue
+              for device in entries:
+                  if device["name"].startswith("iPhone"):
+                      choices.append(((int(match.group(1)), int(match.group(2))), device["udid"], device["name"]))
+          if not choices:
+              raise SystemExit("No available iOS 26+ iPhone simulator is installed")
+          _, udid, name = max(choices)
+          print(f"IOS_SIMULATOR_UDID={udid}")
+          print(f"Using simulator: {name} ({udid})")
+          PY
+
+      - name: Run iOS simulator tests
+        run: |
+          xcodebuild \
+            -project apps/ios/Qingjian.xcodeproj \
+            -scheme Qingjian \
+            -configuration Release \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_UDID" \
+            -derivedDataPath apps/ios/build/DerivedData \
+          MARKETING_VERSION="$MARKETING_VERSION" \
+          CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Build unsigned iOS app and keyboard extension
+        run: |
+          xcodebuild \
+            -project apps/ios/Qingjian.xcodeproj \
+            -scheme Qingjian \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath apps/ios/build/DerivedData \
+          MARKETING_VERSION="$MARKETING_VERSION" \
+          CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package and verify IPA
+        run: |
+          set -euo pipefail
+          APP="apps/ios/build/DerivedData/Build/Products/Release-iphoneos/Qingjian.app"
+          KEYBOARD="$APP/PlugIns/QingjianKeyboard.appex"
+          test -d "$APP"
+          test -d "$KEYBOARD"
+          test -f "$APP/Info.plist"
+          test -f "$KEYBOARD/Info.plist"
+          APP_MIN=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")
+          EXT_MIN=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$KEYBOARD/Info.plist")
+          test "$APP_MIN" = "26.0"
+          test "$EXT_MIN" = "26.0"
+          APP_ARCHS=$(lipo -archs "$APP/Qingjian")
+          EXT_ARCHS=$(lipo -archs "$KEYBOARD/QingjianKeyboard")
+          [[ " $APP_ARCHS " == *" arm64 "* ]]
+          [[ " $EXT_ARCHS " == *" arm64 "* ]]
+          /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$KEYBOARD/Info.plist" | grep -Fx 'com.apple.keyboard-service'
+          STAGE="$RUNNER_TEMP/qingjian-ipa"
+          mkdir -p "$STAGE/Payload"
+          ditto "$APP" "$STAGE/Payload/Qingjian.app"
+          (cd "$STAGE" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/apps/ios/build/Qingjian-iOS-unsigned.ipa" Payload)
+          unzip -l apps/ios/build/Qingjian-iOS-unsigned.ipa | grep -F 'Payload/Qingjian.app/PlugIns/QingjianKeyboard.appex/Info.plist'
+          (cd apps/ios/build && shasum -a 256 Qingjian-iOS-unsigned.ipa > SHA256SUMS.txt)
+          cat apps/ios/build/SHA256SUMS.txt
+          echo "App minimum iOS: $APP_MIN; app architectures: $APP_ARCHS" >> "$GITHUB_STEP_SUMMARY"
+          echo "Keyboard minimum iOS: $EXT_MIN; keyboard architectures: $EXT_ARCHS" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned IPA and checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: qingjian-ios-unsigned
+          path: |
+            apps/ios/build/Qingjian-iOS-unsigned.ipa
+            apps/ios/build/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  release:
+    name: Publish tagged IPA release
+    if: startsWith(github.ref, 'refs/tags/ios-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: qingjian-ios-unsigned
+          path: release
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" \
+              release/Qingjian-iOS-unsigned.ipa release/SHA256SUMS.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              release/Qingjian-iOS-unsigned.ipa release/SHA256SUMS.txt \
+              --title "Qingjian iOS $GITHUB_REF_NAME" \
+              --generate-notes
+          fi

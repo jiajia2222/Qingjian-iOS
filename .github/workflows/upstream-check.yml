@@ -1,0 +1,65 @@
+name: Check upstream Qingjian
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: upstream-check
+  cancel-in-progress: false
+
+jobs:
+  sync-pr:
+    name: Prepare an upstream sync pull request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this port
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream main without overwriting the port
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/qingjian-team/qingjian.git
+          git fetch upstream main
+          git fetch origin main
+          CURRENT=$(git show origin/main:UPSTREAM_COMMIT | tr -d '\r\n')
+          LATEST=$(git rev-parse upstream/main)
+          if [[ "$CURRENT" == "$LATEST" ]]; then
+            echo "Upstream main has not changed."
+            exit 0
+          fi
+          SHORT=${LATEST:0:8}
+          BRANCH="upstream-sync-$SHORT"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "A sync branch for $LATEST already exists: $BRANCH"
+            exit 0
+          fi
+          git switch --create "$BRANCH" origin/main
+          if ! git merge --no-edit "$LATEST"; then
+            git merge --abort
+            echo "::error::Upstream changes conflict with the iOS port. No sync PR was created; resolve the conflict in a dedicated branch."
+            exit 1
+          fi
+          printf '%s\n' "$LATEST" > UPSTREAM_COMMIT
+          git add UPSTREAM_COMMIT
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "chore: record upstream main $SHORT"
+          git push origin "$BRANCH"
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "chore: sync Qingjian upstream $SHORT" \
+            --body $'This PR merges the latest upstream/qingjian-team/qingjian main into the iOS port while preserving port-specific files.\n\nThe iOS build workflow is dispatched for this branch after PR creation. Review its Rust, simulator, and IPA checks before merging. This workflow does not merge upstream changes automatically.'
+          gh workflow run build-ios.yml --ref "$BRANCH"

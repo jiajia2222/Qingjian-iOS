@@ -5,6 +5,12 @@
 .env
 /logs
 /data
+apps/ios/build/
+apps/ios/Qingjian.xcodeproj/
+apps/ios/Resources/Data/*
+!apps/ios/Resources/Data/.gitkeep
+*.xcarchive
+*.ipa
 .playwright-mcp/
 __pycache__/
 .vscode/

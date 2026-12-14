@@ -95,6 +95,47 @@ fn remember_new_ip(shared: &Shared, device_id: &str, source: SocketAddr) {
     }
 }
 
+/// 经已建立的流（如自建中继隧道）主动连一台已配对的设备跑一轮。
+pub(super) fn sync_peer_with_stream(
+    shared: &Shared,
+    peer: &Peer,
+    stream: TcpStream,
+    address: SocketAddr,
+) {
+    let result = (|| {
+        stream.set_nonblocking(false)?;
+        stream.set_read_timeout(Some(IO_TIMEOUT))?;
+        stream.set_write_timeout(Some(IO_TIMEOUT))?;
+        let expected = peer.device_id.clone();
+        let mut channel = connect(stream, &shared.identity, |key| {
+            device_id_of(key) == expected
+        })?;
+        let mut replica = shared.replica.clone();
+        let before = newest_at(&replica);
+        let mut watcher = Watcher::new(shared, peer.name.clone());
+        let result = run_initiator(&mut channel, &mut replica, &mut |progress| {
+            watcher.observe(progress);
+        });
+        watcher.finish(&result, &replica, before);
+        result
+    })();
+    if matches!(result, Err(SyncError::NotPaired)) {
+        tracing::info!(peer = %peer.name, "peer unpaired this device, forgetting it");
+        if let Err(error) = lock(&shared.book).remove(&peer.device_id) {
+            tracing::warn!(%error, "cannot forget peer");
+        }
+        shared.emit(SyncEvent::NearbyChanged);
+        return;
+    }
+    shared.record_link(&peer.device_id, result.is_ok());
+    if let Err(error) = result {
+        tracing::info!(%error, peer = %peer.name, "relayed sync failed: {address}");
+        shared.emit(SyncEvent::SendFailed {
+            peer: peer.name.clone(),
+        });
+    }
+}
+
 /// 主动连一台已配对的设备跑一轮。
 pub(super) fn sync_peer(shared: &Shared, peer: &Peer) {
     let online = lock(&shared.nearby)

@@ -31,3 +31,7 @@ GitHub's "Report a vulnerability" (Security tab), not in public issues. Expect a
 in the next release and credited in the changelog. An input method sees every keystroke, so we care most about keystroke leakage
 (logs, diagnostics, cloud requests, Secure Input), API key exposure, installer integrity (pkg vs. `SHA256SUMS`), and crashes from
 malformed dictionaries, config or cloud responses.
+
+## iOS 社区移植
+
+请不要在公开 Issue 中贴 API Key、签名证书、Provisioning Profile、剪贴板内容或用户输入日志。该移植尚处于开发阶段，没有安全审计或真机隐私评估。API Key 由系统 Keychain 保存；开启云端联想后，输入上下文会发送到用户配置的服务商。剪贴板同步使用青简同步核心的 Noise/SPAKE2 端到端加密；自建中继只应转发密文，部署者应设置访问令牌并限制服务端口。

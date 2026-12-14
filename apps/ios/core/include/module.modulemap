@@ -1,0 +1,4 @@
+module QingjianCoreFFI {
+    header "qingjian_ios.h"
+    export *
+}

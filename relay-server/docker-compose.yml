@@ -1,0 +1,12 @@
+services:
+  qingjian-relay:
+    build: .
+    container_name: qingjian-clipboard-relay
+    restart: unless-stopped
+    ports:
+      - "53320:53320"
+    environment:
+      # Optional shared secret token; leave empty for open self-hosted relay
+      RELAY_TOKEN: "${RELAY_TOKEN:-}"
+      RELAY_LISTEN: "0.0.0.0:53320"
+      RUST_LOG: "info"

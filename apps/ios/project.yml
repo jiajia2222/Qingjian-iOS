@@ -1,0 +1,88 @@
+name: Qingjian
+options:
+  bundleIdPrefix: org.qingjian.ios.port
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CLANG_ENABLE_MODULES: YES
+targets:
+  Qingjian:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+      - path: Resources/Data
+        type: folder
+    info:
+      path: App/Info.plist
+    entitlements:
+      path: App/Qingjian.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.qingjian.ios.port
+        PRODUCT_NAME: Qingjian
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_EMIT_LOC_STRINGS: YES
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: App/Qingjian.entitlements
+        SUPPORTS_MACCATALYST: NO
+    dependencies:
+      - framework: build/QingjianCoreFFI.xcframework
+        embed: false
+      - target: QingjianKeyboard
+        embed: true
+  QingjianKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+      - path: Shared
+    info:
+      path: Keyboard/Info.plist
+    entitlements:
+      path: Keyboard/QingjianKeyboard.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.qingjian.ios.port.keyboard
+        PRODUCT_NAME: QingjianKeyboard
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Keyboard/QingjianKeyboard.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        SUPPORTS_MACCATALYST: NO
+    dependencies:
+      - framework: build/QingjianCoreFFI.xcframework
+        embed: false
+  QingjianTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Qingjian
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.qingjian.ios.port.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Qingjian:
+    build:
+      targets:
+        Qingjian: all
+        QingjianKeyboard: all
+        QingjianTests: [test]
+    test:
+      targets:
+        - QingjianTests

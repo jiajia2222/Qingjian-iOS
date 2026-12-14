@@ -8,6 +8,14 @@
 
 <p align="center"><strong>本地智能，精准成句。</strong></p>
 
+<p align="center"><strong>社区维护的 iOS / iPadOS 移植。非青简官方发布，不代表青简团队。</strong></p>
+
+<p align="center">
+  <a href="https://github.com/jiajia2222/Qingjian-iOS/actions/workflows/build-ios.yml"><img src="https://github.com/jiajia2222/Qingjian-iOS/actions/workflows/build-ios.yml/badge.svg" alt="iOS build"></a>
+  <a href="https://github.com/jiajia2222/Qingjian-iOS/releases/latest">iOS IPA 下载</a>
+  <a href="README_EN.md">English iOS port guide</a>
+</p>
+
 <p align="center">
   <a href="https://qingjian.app/download"><img src="https://img.shields.io/github/v/release/qingjian-team/qingjian?label=stable" alt="stable release"></a>
   <a href="https://github.com/qingjian-team/qingjian/releases"><img src="https://img.shields.io/github/downloads/qingjian-team/qingjian/total?label=downloads" alt="GitHub downloads"></a>
@@ -47,8 +55,15 @@ https://github.com/user-attachments/assets/d145fde9-a641-4543-8b15-dd7a2685de3d
 | macOS 13+、Windows 10 / 11 | [下载安装包](https://qingjian.app/download)，安装步骤见[安装](https://qingjian.app/docs/getting-started/install) |
 | Linux | deb / rpm 包、AppImage 或源码安装，候选使用 Fcitx5、IBus 或 Fcitx4 的候选面板，见 [Linux](https://qingjian.app/docs/platforms/linux) |
 | Android 8.0+ | 预览版，arm64 的 APK 在 [GitHub Releases](https://github.com/qingjian-team/qingjian/releases/latest) 下载，启用步骤见 [Android](https://qingjian.app/docs/platforms/android)，从源码构建见 [apps/android](apps/android/README.md) |
+| iOS 26 / iPadOS 26+ | [社区移植构建与安装说明](docs/ios/installation.md)；未签名 IPA 需自行签名，非官方发布 |
 
 各平台有哪些功能见[平台差异](https://qingjian.app/docs/platforms/differences)。装好后在系统的输入法里选中青简就能打字，第一次使用可从[第一次输入](https://qingjian.app/docs/getting-started/first-input)读起。
+
+### 青简 iOS 社区移植
+
+这个仓库是在保留青简上游源码与 GPL 许可的基础上增加的 iOS 26 / iPadOS 26 主应用与系统键盘扩展。它不是青简官方项目，也没有通过 App Store 或真机日常输入认证。当前范围、真实验证记录与未完成项见 [iOS 移植状态](docs/ios/README.md)，移植改动记录见 [iOS 更新日志](apps/ios/CHANGELOG.md)。
+
+首次启用需在系统键盘设置中开启“允许完全访问”，让扩展访问共享词库和本地学习数据。AI 默认关闭；剪贴板同步只在主应用前台运行，读取系统剪贴板由用户手动触发。IPA 需自行签名后安装，教程见 [安装与自签](docs/ios/installation.md)。本仓库暂不展示示意截图；真实截图会在可重复的模拟器或设备运行记录后加入。
 
 **官方发布渠道**：目前只有以下几个，其他地方的「青简」都不是官方发布的。
 
