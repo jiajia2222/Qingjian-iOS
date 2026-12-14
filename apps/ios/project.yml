@@ -75,6 +75,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.qingjian.ios.port.tests
+        PRODUCT_NAME: QingjianTests
+        BUNDLE_LOADER: "$(TEST_HOST)"
         GENERATE_INFOPLIST_FILE: YES
 schemes:
   Qingjian:
