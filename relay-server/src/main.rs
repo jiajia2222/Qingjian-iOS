@@ -92,7 +92,12 @@ async fn handle_client(
     }
     let cmd = parts[0];
     let channel = parts[1];
-    if channel.is_empty() || channel.len() > 128 || !channel.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+    if channel.is_empty()
+        || channel.len() > 128
+        || !channel
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
         let mut s = reader.into_inner();
         let _ = s.write_all(b"ERR invalid_channel\n").await;
         return Ok(());

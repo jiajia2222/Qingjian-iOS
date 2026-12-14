@@ -220,7 +220,11 @@ impl SyncService {
     }
 
     /// 处理一条已建立的字节流（用于自建中继隧道转发过来的入站连接）。
-    pub fn handle_relayed_incoming(&self, stream: TcpStream, address: SocketAddr) -> JoinHandle<()> {
+    pub fn handle_relayed_incoming(
+        &self,
+        stream: TcpStream,
+        address: SocketAddr,
+    ) -> JoinHandle<()> {
         let shared = self.shared.clone();
         thread::spawn(move || round::handle_incoming(stream, address, &shared))
     }

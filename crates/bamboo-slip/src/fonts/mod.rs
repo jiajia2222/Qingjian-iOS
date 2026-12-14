@@ -9,6 +9,8 @@ mod cjk_region;
 #[cfg(target_os = "windows")]
 pub mod directwrite;
 mod fallback;
+#[cfg(target_os = "ios")]
+mod ios;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod linux;
 #[cfg(target_os = "macos")]
@@ -36,6 +38,8 @@ pub(crate) use weight_aliases::WeightAliases;
 use self::windows as platform;
 #[cfg(target_os = "android")]
 use android as platform;
+#[cfg(target_os = "ios")]
+use ios as platform;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 use linux as platform;
 #[cfg(target_os = "macos")]
