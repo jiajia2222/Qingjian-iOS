@@ -147,6 +147,7 @@ jobs:
             -derivedDataPath apps/ios/build/DerivedData \
           MARKETING_VERSION="$MARKETING_VERSION" \
           CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+          ENABLE_TESTABILITY=YES \
             CODE_SIGNING_ALLOWED=NO \
             test
 
