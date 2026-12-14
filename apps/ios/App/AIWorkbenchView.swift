@@ -72,13 +72,14 @@ struct AIWorkbenchView: View {
 
     @MainActor
     private func prepareEngine() async {
+        let cloud = AISettings.configuration()
         let result = await Task.detached(priority: .userInitiated) { () -> (QingjianEngine?, String?) in
             do {
                 return (
                     try QingjianEngine(
                         dataDirectory: QingjianPaths.sharedRoot().appending(path: "Data", directoryHint: .isDirectory),
                         userDirectory: try QingjianPaths.userDirectory(),
-                        cloud: AISettings.configuration()
+                        cloud: cloud
                     ),
                     nil
                 )
