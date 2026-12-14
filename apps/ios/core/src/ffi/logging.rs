@@ -10,7 +10,11 @@ use tracing_appender::non_blocking::WorkerGuard;
 static LOG_GUARD: OnceLock<WorkerGuard> = OnceLock::new();
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_logging_init(log_dir: *const c_char) {
+/// Initializes file logging in the supplied directory.
+///
+/// # Safety
+/// `log_dir` must be null or point to a valid NUL-terminated UTF-8 string for this call.
+pub unsafe extern "C" fn qj_logging_init(log_dir: *const c_char) {
     if log_dir.is_null() || LOG_GUARD.get().is_some() {
         return;
     }

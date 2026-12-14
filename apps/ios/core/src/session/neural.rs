@@ -72,10 +72,10 @@ impl Session {
                 }
             }
             "zhiyi" => {
-                let res = ChoiceScorer::load(model_path).and_then(|scorer| {
+                let res = ChoiceScorer::load(model_path).map(|scorer| {
                     let typed = scorer.letter_units("ni");
                     let _ = scorer.score("", &typed, &["ni", "nin"]);
-                    Ok(Arc::new(scorer))
+                    Arc::new(scorer)
                 });
                 match res {
                     Ok(scorer) => {

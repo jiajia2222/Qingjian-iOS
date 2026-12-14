@@ -87,7 +87,11 @@ fn frame(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_string_free(value: *mut c_char) {
+/// Frees a string returned by this module.
+///
+/// # Safety
+/// `value` must be null or a string pointer returned by this module that has not already been freed.
+pub unsafe extern "C" fn qj_string_free(value: *mut c_char) {
     if !value.is_null() {
         // SAFETY: every non-null string returned by this module is a CString from `into_c_string`.
         drop(unsafe { CString::from_raw(value) });
@@ -157,7 +161,11 @@ fn create_engine(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_engine_destroy(handle: *mut QJHandle) {
+/// Destroys an engine handle created by [`qj_engine_create`].
+///
+/// # Safety
+/// `handle` must be null or a live pointer returned by [`qj_engine_create`], destroyed exactly once.
+pub unsafe extern "C" fn qj_engine_destroy(handle: *mut QJHandle) {
     if !handle.is_null() {
         // SAFETY: the pointer is returned by `qj_engine_create` and destroyed exactly once.
         drop(unsafe { Box::from_raw(handle) });
@@ -165,7 +173,11 @@ pub extern "C" fn qj_engine_destroy(handle: *mut QJHandle) {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_session_reset(handle: *mut QJHandle) {
+/// Clears the active input composition.
+///
+/// # Safety
+/// A non-null `handle` must be a live pointer returned by [`qj_engine_create`] and not concurrently destroyed.
+pub unsafe extern "C" fn qj_session_reset(handle: *mut QJHandle) {
     if handle.is_null() {
         return;
     }
@@ -182,7 +194,11 @@ pub extern "C" fn qj_session_reset(handle: *mut QJHandle) {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_session_flush(handle: *mut QJHandle) {
+/// Flushes pending learning data for the engine.
+///
+/// # Safety
+/// A non-null `handle` must be a live pointer returned by [`qj_engine_create`] and not concurrently destroyed.
+pub unsafe extern "C" fn qj_session_flush(handle: *mut QJHandle) {
     if handle.is_null() {
         return;
     }
@@ -319,7 +335,11 @@ pub extern "C" fn qj_session_set_options(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_session_set_private(handle: *mut QJHandle, is_private: bool) {
+/// Marks whether the current text field is private.
+///
+/// # Safety
+/// A non-null `handle` must be a live pointer returned by [`qj_engine_create`] and not concurrently destroyed.
+pub unsafe extern "C" fn qj_session_set_private(handle: *mut QJHandle, is_private: bool) {
     if handle.is_null() {
         return;
     }
@@ -336,7 +356,11 @@ pub extern "C" fn qj_session_set_private(handle: *mut QJHandle, is_private: bool
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_session_has_offer(handle: *mut QJHandle) -> bool {
+/// Returns whether the current session offers an action.
+///
+/// # Safety
+/// A non-null `handle` must be a live pointer returned by [`qj_engine_create`] and not concurrently destroyed.
+pub unsafe extern "C" fn qj_session_has_offer(handle: *mut QJHandle) -> bool {
     if handle.is_null() {
         return false;
     }
@@ -363,7 +387,12 @@ pub extern "C" fn qj_session_poll_prediction(handle: *mut QJHandle) -> *mut c_ch
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_session_set_surrounding(
+/// Supplies the text surrounding the keyboard cursor.
+///
+/// # Safety
+/// A non-null `handle` must be a live pointer returned by [`qj_engine_create`] and not concurrently destroyed.
+/// Each non-null text pointer must reference a valid NUL-terminated UTF-8 string for this call.
+pub unsafe extern "C" fn qj_session_set_surrounding(
     handle: *mut QJHandle,
     before: *const c_char,
     after: *const c_char,
@@ -387,7 +416,15 @@ pub extern "C" fn qj_session_set_surrounding(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_session_set_cloud(handle: *mut QJHandle, cloud_json: *const c_char) -> bool {
+/// Configures an OpenAI-compatible prediction service.
+///
+/// # Safety
+/// A non-null `handle` must be a live pointer returned by [`qj_engine_create`] and not concurrently destroyed.
+/// A non-null `cloud_json` must reference a valid NUL-terminated UTF-8 string for this call.
+pub unsafe extern "C" fn qj_session_set_cloud(
+    handle: *mut QJHandle,
+    cloud_json: *const c_char,
+) -> bool {
     let Some(cloud_json) = text(cloud_json) else {
         return false;
     };

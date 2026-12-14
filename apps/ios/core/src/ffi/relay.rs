@@ -141,21 +141,17 @@ fn host_once(
             "relay rejected host",
         ));
     }
-    loop {
-        if stop.load(Ordering::Relaxed) {
-            return Ok(None);
-        }
-        match read_line(&mut stream, Some(stop))? {
-            Some(line) if line == "PEER" => return Ok(Some(stream)),
-            Some(line) => return Err(io::Error::new(io::ErrorKind::ConnectionAborted, line)),
-            None if stop.load(Ordering::Relaxed) => return Ok(None),
-            None => {
-                return Err(io::Error::new(
-                    io::ErrorKind::UnexpectedEof,
-                    "relay disconnected",
-                ));
-            }
-        }
+    if stop.load(Ordering::Relaxed) {
+        return Ok(None);
+    }
+    match read_line(&mut stream, Some(stop))? {
+        Some(line) if line == "PEER" => Ok(Some(stream)),
+        Some(line) => Err(io::Error::new(io::ErrorKind::ConnectionAborted, line)),
+        None if stop.load(Ordering::Relaxed) => Ok(None),
+        None => Err(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "relay disconnected",
+        )),
     }
 }
 
