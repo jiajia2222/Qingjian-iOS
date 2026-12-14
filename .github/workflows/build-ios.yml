@@ -88,6 +88,8 @@ jobs:
           python3 tools/release/stage-ios-data.py
 
       - name: Build Rust core for device and simulator
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "26.0"
         run: |
           cargo build -p qingjian-ios --release --locked --target aarch64-apple-ios
           cargo build -p qingjian-ios --release --locked --target aarch64-apple-ios-sim

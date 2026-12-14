@@ -335,10 +335,10 @@ struct ClipboardSyncView: View {
     private func refreshDevicesAndHistory() async {
         let result = await Task.detached(priority: .utility) {
             let devices = ClipboardBridge.devices()
-            let history = try? QingjianPaths.userDirectory().path.withCString { path in
-                ClipboardBridge.history(userDirectory: path)
-            }
-            return (devices, history ?? [])
+            let history = (try? QingjianPaths.userDirectory()).map { directory in
+                ClipboardBridge.history(userDirectory: directory.path)
+            } ?? []
+            return (devices, history)
         }.value
         inventory = result.0
         history = result.1
