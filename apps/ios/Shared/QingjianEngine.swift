@@ -200,6 +200,7 @@ struct InputPreferences: Equatable, Sendable {
     }
 }
 
+@MainActor
 enum AISettings {
     private static let defaults = UserDefaults(suiteName: QingjianPaths.appGroup)
 

@@ -107,7 +107,12 @@ pub extern "C" fn qj_store_clipboard(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_store_clipboard_add_image(
+/// Adds an image byte buffer to the clipboard history.
+///
+/// # Safety
+/// `user_dir` and `extension` must be null or valid NUL-terminated UTF-8 strings. If `len` is
+/// nonzero, `bytes` must point to `len` readable bytes for the duration of this call.
+pub unsafe extern "C" fn qj_store_clipboard_add_image(
     user_dir: *const c_char,
     bytes: *const u8,
     len: usize,

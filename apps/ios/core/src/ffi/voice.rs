@@ -27,7 +27,11 @@ pub extern "C" fn qj_session_voice_start(handle: *mut super::QJHandle, sample_ra
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn qj_session_voice_feed(
+/// Sends audio samples to the active voice session.
+///
+/// # Safety
+/// If `count` is nonzero, `samples` must point to `count` readable samples for the duration of this call.
+pub unsafe extern "C" fn qj_session_voice_feed(
     handle: *mut super::QJHandle,
     samples: *const i16,
     count: usize,

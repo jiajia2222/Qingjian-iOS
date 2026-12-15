@@ -84,7 +84,7 @@ async fn handle_client(
         }
     }
 
-    let parts: Vec<&str> = line.trim().split_whitespace().collect();
+    let parts: Vec<&str> = line.split_whitespace().collect();
     if parts.len() < 2 {
         let mut s = reader.into_inner();
         let _ = s.write_all(b"ERR bad_request\n").await;

@@ -31,6 +31,7 @@ final class KeyboardModel {
     }
 
     func loadEngine() async {
+        let cloud = AISettings.configuration()
         let result = await Task.detached(priority: .userInitiated) { () -> (QingjianEngine?, URL?, InputPreferences, String?) in
             do {
                 let root = try QingjianPaths.sharedRoot()
@@ -43,7 +44,7 @@ final class KeyboardModel {
                 let engine = try QingjianEngine(
                     dataDirectory: data,
                     userDirectory: user,
-                    cloud: AISettings.configuration(),
+                    cloud: cloud,
                     input: input
                 )
                 return (engine, user, input, nil)
@@ -166,7 +167,7 @@ final class KeyboardModel {
 
     func refreshContext() {
         guard let engine, let proxy = controller?.textDocumentProxy else { return }
-        let isPrivate = proxy.isSecureTextEntry
+        let isPrivate = proxy.isSecureTextEntry ?? true
         engine.setPrivate(isPrivate)
         guard !isPrivate else { return }
         engine.setSurrounding(

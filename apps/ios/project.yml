@@ -22,16 +22,13 @@ targets:
       - path: Shared
       - path: Resources/Data
         type: folder
-    info:
-      path: App/Info.plist
-    entitlements:
-      path: App/Qingjian.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.qingjian.ios.port
         PRODUCT_NAME: Qingjian
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: App/Info.plist
         SWIFT_EMIT_LOC_STRINGS: YES
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: App/Qingjian.entitlements
@@ -47,16 +44,13 @@ targets:
     sources:
       - path: Keyboard
       - path: Shared
-    info:
-      path: Keyboard/Info.plist
-    entitlements:
-      path: Keyboard/QingjianKeyboard.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.qingjian.ios.port.keyboard
         PRODUCT_NAME: QingjianKeyboard
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Keyboard/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: Keyboard/QingjianKeyboard.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -75,6 +69,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.qingjian.ios.port.tests
+        PRODUCT_NAME: QingjianTests
+        BUNDLE_LOADER: "$(TEST_HOST)"
         GENERATE_INFOPLIST_FILE: YES
 schemes:
   Qingjian:

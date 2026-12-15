@@ -59,7 +59,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func installHeightConstraint() {
         let constraint = view.heightAnchor.constraint(equalToConstant: 280)
-        constraint.priority = NSLayoutConstraint.Priority(rawValue: 999)
+        constraint.priority = UILayoutPriority(rawValue: 999)
         constraint.identifier = "QingjianKeyboardHeight"
         constraint.isActive = true
         heightConstraint = constraint
